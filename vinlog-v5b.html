@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VINLOG">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>VINLOG</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F4F0E8;--surface:#FDFCF8;--black:#111;--red:#B8202E;--red2:#8C1520;
+  --g1:#E5E0D5;--g2:#BDB8AF;--g3:#7A756E;--g4:#4A4540;
+  --linethin:1px solid #CCCAC5;--line:1.5px solid #111;
+  --r:10px;--r-sm:6px;
+  --cond:'Barlow Condensed',sans-serif;--body:'Noto Sans KR',sans-serif;
+  --nav-h:68px;--safe-bot:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--black);font-family:var(--body);font-weight:300;font-size:15px;line-height:1.6;padding-bottom:calc(var(--nav-h)+var(--safe-bot))}
+/* HEADER */
+.hd{background:var(--black);color:#fff;height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:40}
+.logo{font-family:var(--cond);font-size:22px;font-weight:700;letter-spacing:5px;display:flex;align-items:center;gap:7px}
+.logo-dot{width:8px;height:8px;background:var(--red);flex-shrink:0}
+.hd-sub{font-family:var(--cond);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--g2)}
+/* BOTTOM NAV */
+.bnav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--surface);border-top:var(--line);display:flex;align-items:center;height:calc(var(--nav-h)+var(--safe-bot));padding-bottom:var(--safe-bot)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;cursor:pointer;padding:4px 2px;transition:all .15s;height:100%}
+.bn-icon{font-size:17px;line-height:1;transition:transform .15s}
+.bn-lbl{font-family:var(--cond);font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--g3);transition:color .15s}
+.bn.active .bn-lbl{color:var(--red)}
+.bn.active .bn-icon{transform:scale(1.1)}
+.bn-bar{width:22px;height:2px;background:transparent;border-radius:1px;margin-top:1px;transition:background .15s}
+.bn.active .bn-bar{background:var(--red)}
+/* FAB record button */
+.bn-fab{flex:none;width:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;padding:0;position:relative;top:-10px}
+.bn-fab-circle{width:56px;height:56px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 14px rgba(184,32,46,.4);transition:all .15s}
+.bn-fab:hover .bn-fab-circle,.bn-fab.active .bn-fab-circle{background:var(--red2);transform:scale(1.06)}
+.bn-fab-lbl{font-family:var(--cond);font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--g3);margin-top:3px;transition:color .15s}
+.bn-fab.active .bn-fab-lbl{color:var(--red)}
+/* PAGES */
+.page{display:none;padding:18px 16px calc(var(--nav-h) + var(--safe-bot) + 56px);max-width:600px;margin:0 auto}
+.page.active{display:block}
+.ph{margin-bottom:20px}
+.pt{font-family:var(--cond);font-size:34px;font-weight:700;letter-spacing:1px;text-transform:uppercase;line-height:1}
+.ps{font-size:11px;color:var(--g3);letter-spacing:1px;margin-top:3px}
+/* FORM */
+.fg{margin-bottom:16px}
+.fl{display:block;font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-bottom:5px}
+.fi,.fta,.fse{width:100%;background:var(--surface);border:var(--linethin);border-radius:var(--r-sm);color:var(--black);font-family:var(--body);font-size:14px;font-weight:300;padding:12px 14px;outline:none;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
+.fi:focus,.fta:focus,.fse:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(184,32,46,.1)}
+.fta{resize:vertical;min-height:72px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+/* STEP BAR */
+.step-bar{display:flex;margin-bottom:20px;background:var(--surface);border:var(--linethin);border-radius:var(--r);overflow:hidden}
+.step{flex:1;padding:10px 6px;text-align:center;border-right:var(--linethin);transition:background .15s}
+.step:last-child{border-right:none}
+.step.done{background:var(--black)}
+.step.active{background:var(--red)}
+.step-n{font-family:var(--cond);font-size:15px;font-weight:700;color:var(--g2);line-height:1}
+.step.done .step-n,.step.active .step-n{color:#fff}
+.step-t{font-family:var(--cond);font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--g3);margin-top:2px}
+.step.done .step-t,.step.active .step-t{color:rgba(255,255,255,.65)}
+/* SCAN */
+.scan-zone{border:2px dashed var(--g2);background:var(--surface);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:150px;cursor:pointer;transition:all .2s;text-align:center;padding:24px 16px;position:relative;margin-bottom:14px}
+.scan-zone:hover,.scan-zone.drag{border-color:var(--red);background:#FDF5F5}
+.scan-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.scan-lbl{font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin:8px 0 3px}
+.scan-hint{font-size:11px;color:var(--g2)}
+.scan-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.preview-wrap{position:relative;margin-bottom:12px}
+.preview-img{width:100%;max-height:220px;object-fit:contain;border-radius:var(--r);border:var(--linethin);background:var(--g1);display:block}
+.preview-change{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);color:#fff;border:none;border-radius:var(--r-sm);font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;cursor:pointer}
+.ext-badge{background:var(--red);color:#fff;font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:3px 10px;border-radius:var(--r-sm);display:inline-block;margin-bottom:10px}
+.ext-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.ef{background:var(--surface);border:var(--linethin);border-radius:var(--r-sm);padding:8px 12px}
+.ef-l{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g3);margin-bottom:2px}
+.ef-v{font-size:13px}
+/* SDIV */
+.sdiv{border-top:var(--linethin);margin:20px 0 14px;position:relative}
+.sdiv-lbl{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);background:var(--bg);padding:0 10px;position:absolute;top:-9px;left:12px}
+/* TYPE PILLS */
+.type-pills{display:flex;gap:6px;flex-wrap:wrap}
+.tp{background:var(--surface);border:var(--linethin);border-radius:20px;font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:.5px;padding:7px 12px;cursor:pointer;color:var(--g3);transition:all .15s;white-space:nowrap}
+.tp.sel{background:var(--black);border-color:var(--black);color:#fff}
+/* RATING */
+.rating-wrap{display:flex;gap:5px}
+.rk{background:var(--surface);border:var(--linethin);border-radius:var(--r-sm);flex:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 3px;transition:all .15s}
+.rk:hover{border-color:var(--red)}
+.rk.act{background:var(--red);border-color:var(--red)}
+.rk-num{font-family:var(--cond);font-size:20px;font-weight:700;color:var(--g2);line-height:1}
+.rk.act .rk-num{color:#fff}
+.rk-kw{font-family:var(--cond);font-size:9px;font-weight:700;color:var(--g3);text-align:center;line-height:1.1}
+.rk.act .rk-kw{color:rgba(255,255,255,.8)}
+/* SLIDERS */
+.char-list{display:flex;flex-direction:column;gap:12px}
+.cr{display:grid;grid-template-columns:48px 1fr 24px;align-items:center;gap:10px}
+.cl{font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--g3)}
+.cv{font-family:var(--cond);font-size:13px;font-weight:700;color:var(--red);text-align:center}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:26px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--g1);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--surface);border:2px solid var(--red);margin-top:-8.5px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* FINISH ACCORDION */
+.finish-sections{display:flex;flex-direction:column;gap:8px}
+.finish-sec{border:var(--linethin);border-radius:var(--r-sm);overflow:hidden;background:var(--surface)}
+.finish-sec-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;transition:background .15s}
+.finish-sec-hd:hover{background:var(--g1)}
+.finish-sec.open .finish-sec-hd{background:var(--black)}
+.finish-time{font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:.5px;color:var(--g3)}
+.finish-sec.open .finish-time{color:#fff}
+.finish-grade{font-size:11px;color:var(--g2);margin-left:auto}
+.finish-sec.open .finish-grade{color:rgba(255,255,255,.5)}
+.finish-body{display:none;padding:10px 14px;border-top:var(--linethin)}
+.finish-sec.open .finish-body{display:block}
+.finish-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+/* TAGS */
+.ta{border:var(--linethin);background:var(--surface);border-radius:var(--r-sm);padding:7px;min-height:46px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;cursor:text;transition:border-color .15s,box-shadow .15s}
+.ta:focus-within{border-color:var(--red);box-shadow:0 0 0 2px rgba(184,32,46,.1)}
+.tag{background:var(--black);color:#fff;font-family:var(--cond);font-size:11px;font-weight:600;padding:4px 9px;border-radius:14px;display:flex;align-items:center;gap:4px}
+.tag-x{background:none;border:none;color:rgba(255,255,255,.6);cursor:pointer;font-size:13px;line-height:1;padding:0}
+.ti{background:none;border:none;font-family:var(--body);font-size:13px;font-weight:300;outline:none;color:var(--black);min-width:80px;flex:1;padding:3px}
+.prs{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.pc{background:none;border:var(--linethin);border-radius:14px;font-family:var(--cond);font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;padding:4px 10px;cursor:pointer;color:var(--g3);transition:all .15s}
+.pc:hover{background:var(--black);color:#fff;border-color:var(--black)}
+.pc-add-wrap{display:inline-flex;align-items:center;border:var(--linethin);border-radius:14px;overflow:hidden;background:var(--surface);transition:border-color .15s}
+.pc-add-wrap:focus-within{border-color:var(--red)}
+.pc-add-btn{background:var(--red);border:none;color:#fff;cursor:pointer;font-family:var(--cond);font-size:13px;font-weight:700;padding:4px 10px;line-height:1;transition:background .15s}
+.pc-add-btn:hover{background:var(--red2)}
+.pc-add-in{background:none;border:none;font-family:var(--body);font-size:12px;font-weight:300;outline:none;color:var(--black);width:90px;padding:4px 8px}
+/* BTNS */
+.btn{background:var(--black);border:none;border-radius:var(--r);color:#fff;cursor:pointer;font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;padding:14px 20px;transition:background .15s;width:100%;display:block;text-align:center}
+.btn:hover{background:var(--red)}
+.btn-red{background:var(--red)}.btn-red:hover{background:var(--red2)}
+.btn-o{background:transparent;border:var(--linethin);border-radius:var(--r);color:var(--black);cursor:pointer;font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:14px 20px;transition:all .15s;width:100%;display:block;text-align:center}
+.btn-o:hover{background:var(--g1)}
+.btn-sm{padding:9px 16px;font-size:11px}
+.btn-row{display:flex;flex-direction:column;gap:9px;margin-top:20px;padding-bottom:16px}
+/* NOTES DIARY */
+.notes-filter{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.notes-filter::-webkit-scrollbar{display:none}
+.nfb{background:var(--surface);border:var(--linethin);border-radius:20px;font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:6px 13px;cursor:pointer;color:var(--g3);white-space:nowrap;transition:all .15s;flex-shrink:0}
+.nfb.act{background:var(--red);border-color:var(--red);color:#fff}
+/* DIARY CARD */
+.diary-list{display:flex;flex-direction:column;gap:12px}
+.dcard{background:var(--surface);border:var(--linethin);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:all .15s}
+.dcard:hover{border-color:var(--g3);transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.07)}
+.dcard-main{display:flex;gap:0;min-height:100px}
+.dcard-accent{width:4px;flex-shrink:0;align-self:stretch}
+.dcard-photo{width:84px;min-width:84px;flex-shrink:0;object-fit:cover;background:var(--g1);display:block;border-radius:var(--r-sm);margin:8px 0 8px 8px}
+.dcard-photo-ph{width:86px;min-width:86px;flex-shrink:0;background:var(--g1);display:flex;align-items:center;justify-content:center;color:var(--g2);font-size:22px;align-self:stretch}
+.dcard-body{flex:1;padding:13px;min-width:0}
+.dcard-date{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-bottom:4px}
+.dcard-name{font-family:var(--cond);font-size:18px;font-weight:700;letter-spacing:.3px;margin-bottom:2px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcard-meta{font-size:11px;color:var(--g3);margin-bottom:7px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcard-stars{display:flex;gap:3px;margin-bottom:6px}
+.dcs{width:10px;height:10px;border-radius:2px}
+.dcs.on{background:var(--red)}.dcs.off{background:var(--g1);border:1px solid var(--g2)}
+.dcard-tags{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:5px}
+.dcard-tag{border-radius:10px;font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:.3px;padding:2px 7px}
+.dcard-preview{font-size:11px;color:var(--g3);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dcard-ctx{border-top:var(--linethin);padding:8px 13px;display:flex;gap:12px;flex-wrap:wrap}
+.dcard-ctx-item{font-size:11px;color:var(--g3);display:flex;align-items:center;gap:3px}
+/* CELLAR */
+.cellar-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:16px;border:var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.cstat{padding:13px 6px;text-align:center;border-right:var(--linethin)}
+.cstat:last-child{border-right:none}
+.csv{font-family:var(--cond);font-size:24px;font-weight:700;color:var(--red);line-height:1;display:block}
+.csl{font-family:var(--cond);font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g3);margin-top:3px}
+.subtabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;margin-bottom:14px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.stb{background:var(--surface);border:var(--linethin);border-radius:20px;font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:6px 12px;cursor:pointer;color:var(--g3);white-space:nowrap;transition:all .15s;flex-shrink:0}
+.stb.act{background:var(--black);border-color:var(--black);color:#fff}
+/* HOF */
+.hof{background:var(--black);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.hof-title{font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--g2);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.hof-title::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1)}
+/* WINE CARDS */
+.wine-list{display:flex;flex-direction:column;gap:8px}
+.wcard{background:var(--surface);border:var(--linethin);border-radius:var(--r);padding:14px;cursor:pointer;transition:all .15s;display:flex;gap:10px;align-items:flex-start}
+.wcard:hover{border-color:var(--g3);background:var(--g1)}
+.wcard-accent{width:4px;border-radius:2px;flex-shrink:0;align-self:stretch;min-height:50px}
+.wcard-body{flex:1;min-width:0}
+.wcard-name{font-family:var(--cond);font-size:17px;font-weight:700;margin-bottom:2px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard-meta{font-size:11px;color:var(--g3);margin-bottom:6px;line-height:1.3}
+.wcard-stars{display:flex;gap:3px;margin-bottom:5px}
+.wstar{width:10px;height:10px;border-radius:2px}
+.wstar.on{background:var(--red)}.wstar.off{background:var(--g1);border:1px solid var(--g2)}
+.wcard-tags{display:flex;flex-wrap:wrap;gap:3px}
+.wtag{background:var(--g1);border-radius:10px;font-size:10px;color:var(--g4);padding:2px 7px}
+.wcard-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.wtype-badge{background:var(--black);color:#fff;font-family:var(--cond);font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 7px;border-radius:var(--r-sm)}
+/* PAIR */
+.pair-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.pcard{background:var(--surface);border:var(--linethin);border-radius:var(--r);padding:12px}
+.pcard-emoji{font-size:22px;display:block;margin-bottom:7px}
+.pcard-name{font-family:var(--cond);font-size:14px;font-weight:700;margin-bottom:4px}
+.pcard-reason{font-size:11px;color:var(--g3);line-height:1.5;margin-bottom:7px}
+.pcard-score{font-family:var(--cond);font-size:10px;font-weight:700;color:#fff;background:var(--red);padding:2px 7px;border-radius:var(--r-sm);display:inline-block}
+.pair-info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.pi{background:var(--surface);border:var(--linethin);border-radius:var(--r);padding:12px;text-align:center}
+.pi-l{font-family:var(--cond);font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g3);margin-bottom:5px}
+.pi-v{font-family:var(--cond);font-size:13px;font-weight:700;line-height:1.2}
+.rest-chips{display:flex;flex-wrap:wrap;gap:5px}
+.rchip{background:var(--surface);border:var(--linethin);border-radius:var(--r-sm);font-size:11px;color:var(--g4);padding:5px 10px}
+/* MAP */
+.map-search-row{display:flex;gap:8px;margin-bottom:10px}
+.map-search-row .fi{flex:1;margin:0}
+.map-gps-btn{background:var(--black);border:none;border-radius:var(--r-sm);color:#fff;cursor:pointer;font-size:18px;padding:0 14px;transition:background .15s;flex-shrink:0;display:flex;align-items:center}
+.map-gps-btn:hover{background:var(--red)}
+#map-container{width:100%;height:300px;border-radius:var(--r);overflow:hidden;border:var(--linethin);margin:12px 0;display:none}
+.mcard{background:var(--surface);border:var(--linethin);border-radius:var(--r);padding:14px;margin-bottom:8px}
+.mcard-type{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:4px}
+.mcard-name{font-family:var(--cond);font-size:18px;font-weight:700;margin-bottom:7px;line-height:1.2}
+.mcard-addr{font-size:12px;color:var(--g3);margin-bottom:5px;line-height:1.4}
+.mcard-fee{display:inline-block;background:var(--black);color:#fff;font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:3px 9px;border-radius:var(--r-sm);margin-bottom:7px}
+.mcard-note{font-size:12px;color:var(--g3);margin-bottom:10px;line-height:1.5}
+.mcard-link{display:inline-flex;align-items:center;gap:4px;font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);text-decoration:none;border-bottom:1px solid var(--red);padding-bottom:1px}
+
+/* WORLD MAP */
+.world-map-wrap{background:var(--black);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.world-map-title{font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--g2);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.world-map-title::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1)}
+.world-map-title span{color:var(--red)}
+#world-map-svg{width:100%;height:auto;display:block}
+#world-map-svg path{fill:#2a2a2a;stroke:#111;stroke-width:0.4;cursor:pointer;transition:fill .3s}
+#world-map-svg path.visited{fill:var(--red)}
+#world-map-svg path.selected{fill:#e05060;stroke:#fff;stroke-width:1}
+#world-map-svg path:hover{fill:#555}
+#world-map-svg path.visited:hover{fill:#e05060}
+.region-panel{margin-top:12px;display:none}
+.region-panel.open{display:block}
+.region-title{font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.region-chips{display:flex;flex-wrap:wrap;gap:5px}
+.region-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:var(--r-sm);font-family:var(--cond);font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;padding:4px 10px;color:rgba(255,255,255,.5);cursor:default}
+.region-chip.visited{background:var(--red);border-color:var(--red);color:#fff}
+
+/* SETTINGS */
+.settings-panel{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:none;align-items:flex-end}
+.settings-panel.open{display:flex}
+.settings-box{background:var(--surface);border-radius:18px 18px 0 0;width:100%;padding:24px 20px 32px;max-width:600px;margin:0 auto}
+
+/* HOF SWIPE */
+.hof-track-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.hof-track-wrap::-webkit-scrollbar{display:none}
+.hof-track{display:flex;gap:12px;width:max-content;padding-bottom:4px}
+.hof-type-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:var(--r);padding:14px 14px 10px;width:160px;flex-shrink:0}
+.hof-type-label{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.hof-wine-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer}
+.hof-wine-row:last-child{border-bottom:none}
+.hof-rank{font-family:var(--cond);font-size:11px;font-weight:700;width:16px;text-align:center;flex-shrink:0}
+.hof-wine-info{flex:1;min-width:0}
+.hof-wine-name{font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:.3px;color:rgba(255,255,255,0.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.hof-wine-vintage{font-size:9px;color:rgba(255,255,255,0.35);margin-top:2px}
+.hof-stars{font-size:9px;color:rgba(255,255,255,0.5);white-space:nowrap}
+/* LOADING/ERROR */
+.loading{text-align:center;padding:40px 0}
+.spinner{display:inline-block;width:26px;height:26px;border:2px solid var(--g1);border-top-color:var(--red);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ltxt{font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-top:10px}
+.errbox{border:1.5px solid var(--red);background:#FFF0F0;border-radius:var(--r);padding:14px 16px;font-size:13px;color:var(--red);line-height:1.6}
+/* SHEET */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;display:none}
+.sheet-bg.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:90;background:var(--surface);border-radius:18px 18px 0 0;max-height:92vh;overflow-y:auto;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);padding-bottom:calc(var(--nav-h)+var(--safe-bot))}
+.sheet.open{transform:translateY(0)}
+.sheet-handle{width:34px;height:4px;background:var(--g2);border-radius:2px;margin:12px auto 0}
+.sheet-hd{padding:18px 18px 14px;border-bottom:var(--linethin)}
+.sheet-name{font-family:var(--cond);font-size:24px;font-weight:700;margin-bottom:4px;line-height:1.2}
+.sheet-meta{font-size:12px;color:var(--g3);line-height:1.5}
+.sheet-body{padding:18px}
+.sheet-sec{margin-bottom:20px}
+.sheet-lbl{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:8px}
+.dbar-row{display:grid;grid-template-columns:52px 1fr 22px;align-items:center;gap:8px;margin-bottom:8px}
+.dbar-l{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--g3)}
+.dbar-track{height:4px;background:var(--g1);border-radius:2px;overflow:hidden}
+.dbar-fill{height:100%;background:var(--red);border-radius:2px}
+.dbar-v{font-family:var(--cond);font-size:11px;font-weight:700;color:var(--red);text-align:right}
+.finish-detail{margin-bottom:8px;padding:10px 12px;background:var(--g1);border-radius:var(--r-sm)}
+.finish-detail-time{font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g3);margin-bottom:3px}
+.finish-detail-txt{font-size:13px;line-height:1.6;color:var(--black)}
+.ctx-row{display:flex;align-items:flex-start;gap:7px;font-size:13px;color:var(--g4);padding:6px 0;border-bottom:var(--linethin)}
+.ctx-row:last-child{border-bottom:none}
+.ctx-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0;margin-top:1px}
+/* TOAST */
+.toast{position:fixed;bottom:calc(var(--nav-h)+var(--safe-bot)+12px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--black);color:#fff;font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:11px 18px;border-radius:var(--r);white-space:nowrap;z-index:200;opacity:0;transition:all .3s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty{text-align:center;padding:50px 20px}
+.empty-mark{font-family:var(--cond);font-size:56px;font-weight:700;color:var(--g1);line-height:1}
+.empty-t{font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-top:8px}
+.empty-s{font-size:12px;color:var(--g2);margin-top:5px}
+.hidden{display:none!important}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.or-div{display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--g3);font-size:11px}
+.or-div::before,.or-div::after{content:'';flex:1;height:1px;background:var(--g1)}
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="logo"><span class="logo-dot"></span>VINLOG</div>
+  <div style="display:flex;align-items:center;gap:10px"><span class="hd-sub">Wine Diary</span><button onclick="openSettings()" style="background:none;border:none;cursor:pointer;font-size:18px;color:rgba(255,255,255,0.5);padding:4px;line-height:1">⚙️</button></div>
+</header>
+
+<!-- CELLAR -->
+<div class="page active" id="pg-cellar">
+  <div class="ph"><div class="pt">CELLAR</div><div class="ps">나의 와인 컬렉션</div></div>
+  <div class="cellar-stats" id="cellar-stats" style="display:none">
+    <div class="cstat"><span class="csv" id="st-t">0</span><div class="csl">시음</div></div>
+    <div class="cstat"><span class="csv" id="st-a">-</span><div class="csl">평균</div></div>
+    <div class="cstat"><span class="csv" id="st-c">0</span><div class="csl">국가</div></div>
+    <div class="cstat"><span class="csv" id="st-b">-</span><div class="csl">최고</div></div>
+  </div>
+  <div class="world-map-wrap" id="world-map-wrap" style="display:none">
+    <div class="world-map-title">세계 와인 지도 <span id="world-map-count"></span></div>
+    <div id="world-map-svg-container"></div>
+    <div class="region-panel" id="region-panel">
+      <div class="region-title" id="region-title"></div>
+      <div class="region-chips" id="region-chips"></div>
+    </div>
+  </div>
+    <div class="subtabs" id="subtabs" style="display:none">
+    <button class="stb act" onclick="setCFilter(this,'all')">전체</button>
+    <button class="stb" onclick="setCFilter(this,'red')">🍷 레드</button>
+    <button class="stb" onclick="setCFilter(this,'white')">🥂 화이트</button>
+    <button class="stb" onclick="setCFilter(this,'rose')">🌸 로제</button>
+    <button class="stb" onclick="setCFilter(this,'sparkling')">✨ 스파클링</button>
+    <button class="stb" onclick="setCFilter(this,'dessert')">🍯 디저트</button>
+    <button class="stb" onclick="setCFilter(this,'fortified')">🏰 주정강화</button>
+  </div>
+    <div class="hof" id="hof-sec" style="display:none">
+    <div class="hof-title">명예의 전당</div>
+    <div id="rack-wrap"></div>
+  </div>
+
+  <div class="wine-list" id="wine-list"></div>
+  <div class="empty hidden" id="cellar-empty">
+    <div class="empty-mark">○</div>
+    <div class="empty-t">아직 기록이 없습니다</div>
+    <div class="empty-s">첫 번째 와인을 기록해보세요</div>
+  </div>
+</div>
+
+<!-- NOTES -->
+<div class="page" id="pg-notes">
+  <div class="ph"><div class="pt">NOTES</div><div class="ps">나의 테이스팅 일기</div></div>
+  <div class="notes-filter">
+    <button class="nfb act" onclick="setNFilter(this,'all')">전체</button>
+    <button class="nfb" onclick="setNFilter(this,'red')">🍷 레드</button>
+    <button class="nfb" onclick="setNFilter(this,'white')">🥂 화이트</button>
+    <button class="nfb" onclick="setNFilter(this,'rose')">🌸 로제</button>
+    <button class="nfb" onclick="setNFilter(this,'sparkling')">✨ 스파클링</button>
+    <button class="nfb" onclick="setNFilter(this,'dessert')">🍯 디저트</button>
+    <button class="nfb" onclick="setNFilter(this,'fortified')">🏰 주정강화</button>
+  </div>
+  <div class="diary-list" id="diary-list"></div>
+  <div class="empty hidden" id="notes-empty">
+    <div class="empty-mark">✦</div>
+    <div class="empty-t">기록이 없습니다</div>
+    <div class="empty-s">첫 테이스팅 노트를 작성해보세요</div>
+  </div>
+</div>
+
+<!-- RECORD (2 steps) -->
+<div class="page" id="pg-record">
+  <div class="step-bar">
+    <div class="step active" id="step1"><div class="step-n">01</div><div class="step-t">스캔 + 정보</div></div>
+    <div class="step" id="step2"><div class="step-n">02</div><div class="step-t">테이스팅 + 상황</div></div>
+  </div>
+
+  <!-- STEP 1: SCAN + WINE INFO -->
+  <div id="s1">
+    <div class="ph" style="margin-bottom:16px"><div class="pt">RECORD</div><div class="ps">라벨 스캔 후 정보를 입력하세요</div></div>
+    <!-- scan area -->
+    <div id="no-preview">
+      <div class="scan-zone" id="scan-zone" ondrop="handleDrop(event)" ondragover="event.preventDefault();document.getElementById('scan-zone').classList.add('drag')" ondragleave="document.getElementById('scan-zone').classList.remove('drag')">
+        <input type="file" accept="image/*" id="file-in" onchange="handleFile(event)">
+        <svg width="40" height="40" viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="22" height="30" rx="3" stroke="#BDB8AF" stroke-width="1.5"/><rect x="10" y="15" width="14" height="8" rx="1" fill="#E5E0D5"/><rect x="10" y="26" width="14" height="2" rx="1" fill="#E5E0D5"/><circle cx="36" cy="20" r="9" fill="#F4F0E8" stroke="#BDB8AF" stroke-width="1.5"/><line x1="36" y1="16" x2="36" y2="24" stroke="#7A756E" stroke-width="1.5" stroke-linecap="round"/><line x1="32" y1="20" x2="40" y2="20" stroke="#7A756E" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <div class="scan-lbl">라벨 사진 업로드</div>
+        <div class="scan-hint">탭하거나 드래그 · 선택 후 AI 분석</div>
+      </div>
+      <div class="scan-btns">
+        <button class="btn btn-sm" onclick="document.getElementById('file-in').click()">📂 파일 선택</button>
+        <button class="btn btn-o btn-sm" onclick="document.getElementById('cam-in').click()">📷 카메라</button>
+        <input type="file" accept="image/*" capture="environment" id="cam-in" style="display:none" onchange="handleFile(event)">
+      </div>
+    </div>
+    <div id="with-preview" class="hidden">
+      <div class="preview-wrap">
+        <img class="preview-img" id="preview-img" alt="">
+      </div>
+      <div id="scan-loading" class="hidden loading"><div class="spinner"></div><div class="ltxt">라벨 분석 중...</div></div>
+      <button class="btn btn-o" id="scan-reset-btn" onclick="resetScan()" style="display:none">다시 선택</button>
+      <div id="scan-err" class="hidden"></div>
+    </div>
+    <div id="scan-done" class="hidden">
+      <div class="ext-badge">✓ 추출 완료 — 아래 정보를 확인·수정 후 다음 단계로</div>
+      <div class="ext-grid" id="ext-grid"></div>
+    </div>
+
+    <!-- wine info fields always visible -->
+    <div class="sdiv"><span class="sdiv-lbl">와인 정보</span></div>
+    <div class="fg"><label class="fl">와인 이름 *</label><input class="fi" id="n-name" placeholder="예: Chateau Margaux 2019"></div>
+    <div class="fg">
+      <label class="fl">와인 종류</label>
+      <div class="type-pills">
+        <button class="tp sel" onclick="pickType(this,'red')">🍷 레드</button>
+        <button class="tp" onclick="pickType(this,'white')">🥂 화이트</button>
+        <button class="tp" onclick="pickType(this,'rose')">🌸 로제</button>
+        <button class="tp" onclick="pickType(this,'sparkling')">✨ 스파클링</button>
+        <button class="tp" onclick="pickType(this,'dessert')">🍯 디저트</button>
+        <button class="tp" onclick="pickType(this,'fortified')">🏰 주정강화</button>
+      </div>
+      <input type="hidden" id="n-type" value="red">
+    </div>
+    <div class="g2">
+      <div class="fg"><label class="fl">생산자</label><input class="fi" id="n-producer" placeholder="와이너리"></div>
+      <div class="fg"><label class="fl">빈티지</label><input class="fi" id="n-vintage" type="number" placeholder="2019" min="1900" max="2025"></div>
+    </div>
+    <div class="g2">
+      <div class="fg"><label class="fl">원산지</label><input class="fi" id="n-country" placeholder="France"></div>
+      <div class="fg"><label class="fl">지역</label><input class="fi" id="n-region" placeholder="Bordeaux"></div>
+    </div>
+    <div class="g2">
+      <div class="fg"><label class="fl">품종</label><input class="fi" id="n-grape" placeholder="Cabernet Sauvignon..."></div>
+      <div class="fg"><label class="fl">시음 날짜</label><input class="fi" id="n-date" type="date"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-red" onclick="goS2()">다음: 테이스팅 →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: TASTING + CONTEXT -->
+  <div id="s2" class="hidden">
+    <div class="ph" style="margin-bottom:16px"><div class="pt">테이스팅</div><div class="ps">시음 느낌과 상황을 기록하세요</div></div>
+
+    <div class="fg">
+      <label class="fl">평점</label>
+      <div class="rating-wrap">
+        <button class="rk" onclick="setRating(1)"><span class="rk-num">1</span><span class="rk-kw">미흡</span></button>
+        <button class="rk" onclick="setRating(2)"><span class="rk-num">2</span><span class="rk-kw">평범</span></button>
+        <button class="rk" onclick="setRating(3)"><span class="rk-num">3</span><span class="rk-kw">좋음</span></button>
+        <button class="rk" onclick="setRating(4)"><span class="rk-num">4</span><span class="rk-kw">훌륭함</span></button>
+        <button class="rk" onclick="setRating(5)"><span class="rk-num">5</span><span class="rk-kw">완벽</span></button>
+      </div>
+      <input type="hidden" id="n-rating" value="0">
+    </div>
+
+    <div class="sdiv"><span class="sdiv-lbl">아로마 &amp; 향</span></div>
+    <div class="fg">
+      <div class="ta" id="aroma-ta" onclick="document.getElementById('aroma-in').focus()">
+        <input class="ti" id="aroma-in" placeholder="직접 입력 후 Enter..." onkeydown="addTag(event,'aroma')">
+      </div>
+      <div class="prs" id="aroma-prs"></div>
+    </div>
+
+    <div class="sdiv"><span class="sdiv-lbl">맛 표현</span></div>
+    <div class="fg">
+      <div class="ta" id="palate-ta" onclick="document.getElementById('palate-in').focus()">
+        <input class="ti" id="palate-in" placeholder="직접 입력 후 Enter..." onkeydown="addTag(event,'palate')">
+      </div>
+      <div class="prs">
+        <button class="pc" onclick="addPreset('palate','균형감')">균형감</button>
+        <button class="pc" onclick="addPreset('palate','복합미')">복합미</button>
+        <button class="pc" onclick="addPreset('palate','풀바디')">풀바디</button>
+        <button class="pc" onclick="addPreset('palate','미디엄바디')">미디엄바디</button>
+        <button class="pc" onclick="addPreset('palate','라이트바디')">라이트바디</button>
+        <button class="pc" onclick="addPreset('palate','드라이')">드라이</button>
+        <button class="pc" onclick="addPreset('palate','산뜻함')">산뜻함</button>
+        <button class="pc" onclick="addPreset('palate','부드러움')">부드러움</button>
+        <button class="pc" onclick="addPreset('palate','크리미')">크리미</button>
+        <button class="pc" onclick="addPreset('palate','미네랄')">미네랄</button>
+        <span class="pc-add-wrap"><input class="pc-add-in" id="palate-custom-in" placeholder="직접 입력" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomTag('palate')}"><button class="pc-add-btn" onclick="addCustomTag('palate')">+</button></span>
+      </div>
+    </div>
+
+    <div class="sdiv"><span class="sdiv-lbl">특성</span></div>
+    <div class="fg">
+      <div class="char-list">
+        <div class="cr"><span class="cl">산도</span><input type="range" min="1" max="5" value="3" id="sl-a" oninput="usl(this,'cv-a')"><span class="cv" id="cv-a">3</span></div>
+        <div class="cr"><span class="cl">타닌</span><input type="range" min="1" max="5" value="3" id="sl-t" oninput="usl(this,'cv-t')"><span class="cv" id="cv-t">3</span></div>
+        <div class="cr"><span class="cl">당도</span><input type="range" min="1" max="5" value="2" id="sl-s" oninput="usl(this,'cv-s')"><span class="cv" id="cv-s">2</span></div>
+        <div class="cr"><span class="cl">바디</span><input type="range" min="1" max="5" value="3" id="sl-b" oninput="usl(this,'cv-b')"><span class="cv" id="cv-b">3</span></div>
+      </div>
+    </div>
+
+    <!-- Kevin Zraly finish: write notes per time period -->
+    <div class="sdiv"><span class="sdiv-lbl">여운 기록 (Kevin Zraly 방식)</span></div>
+    <div class="fg">
+      <div style="font-size:11px;color:var(--g3);margin-bottom:10px;line-height:1.6">삼킨 후 각 시간대에 느껴지는 맛을 기록하세요. 탭하여 펼치기.</div>
+      <div class="finish-sections">
+        <div class="finish-sec open" id="fs-0">
+          <div class="finish-sec-hd" onclick="toggleFinish(0)">
+            <div class="finish-dot" style="background:#E8A020"></div>
+            <span class="finish-time">1 – 15초</span>
+            <span class="finish-grade">짧음 · Short</span>
+          </div>
+          <div class="finish-body">
+            <textarea class="fta" id="fin-0" style="min-height:62px" placeholder="삼킨 직후 첫 맛은 어떤가요? 탄닌의 질감, 산도의 느낌, 당도의 잔향..."></textarea>
+          </div>
+        </div>
+        <div class="finish-sec" id="fs-1">
+          <div class="finish-sec-hd" onclick="toggleFinish(1)">
+            <div class="finish-dot" style="background:#C8A535"></div>
+            <span class="finish-time">15 – 30초</span>
+            <span class="finish-grade">보통 · Medium</span>
+          </div>
+          <div class="finish-body">
+            <textarea class="fta" id="fin-1" style="min-height:62px" placeholder="15초 후 남아있는 맛은? 과일향의 변화, 오크나 바닐라의 등장..."></textarea>
+          </div>
+        </div>
+        <div class="finish-sec" id="fs-2">
+          <div class="finish-sec-hd" onclick="toggleFinish(2)">
+            <div class="finish-dot" style="background:#6BA05A"></div>
+            <span class="finish-time">30 – 45초</span>
+            <span class="finish-grade">긴 편 · Long</span>
+          </div>
+          <div class="finish-body">
+            <textarea class="fta" id="fin-2" style="min-height:62px" placeholder="30초 후에도 남아있는 맛은? 향신료, 미네랄, 흙향의 등장..."></textarea>
+          </div>
+        </div>
+        <div class="finish-sec" id="fs-3">
+          <div class="finish-sec-hd" onclick="toggleFinish(3)">
+            <div class="finish-dot" style="background:#4A90B8"></div>
+            <span class="finish-time">45 – 60초</span>
+            <span class="finish-grade">매우 긴 · Very Long</span>
+          </div>
+          <div class="finish-body">
+            <textarea class="fta" id="fin-3" style="min-height:62px" placeholder="45초 이후 어떤 맛이 지배적인가요? 복합적인 변화..."></textarea>
+          </div>
+        </div>
+        <div class="finish-sec" id="fs-4">
+          <div class="finish-sec-hd" onclick="toggleFinish(4)">
+            <div class="finish-dot" style="background:#9B2232"></div>
+            <span class="finish-time">1분 이상</span>
+            <span class="finish-grade">탁월 · Grand Cru</span>
+          </div>
+          <div class="finish-body">
+            <textarea class="fta" id="fin-4" style="min-height:62px" placeholder="1분이 지나도 남아있는 맛의 여운. 위대한 와인의 증거..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fg mt8">
+      <label class="fl">전체 시음 노트</label>
+      <textarea class="fta" id="n-notes" placeholder="색상, 향, 맛의 전체적인 흐름을 자유롭게..."></textarea>
+    </div>
+
+    <div class="sdiv"><span class="sdiv-lbl">상황 기록</span></div>
+    <div class="fg"><label class="fl">🏠 장소</label><input class="fi" id="n-place" placeholder="예: 이태원 와인바, 집, 결혼식장..."></div>
+    <div class="fg"><label class="fl">👥 함께한 사람</label><input class="fi" id="n-companions" placeholder="예: 혼자, 친구들과, 가족과..."></div>
+    <div class="fg">
+      <label class="fl">🍽️ 페어링 음식</label>
+      <div class="ta" id="food-ta" onclick="document.getElementById('food-in').focus()">
+        <input class="ti" id="food-in" placeholder="음식 입력 후 Enter..." onkeydown="addTag(event,'food')">
+      </div>
+      <div class="prs">
+        <button class="pc" onclick="addPreset('food','스테이크')">스테이크</button>
+        <button class="pc" onclick="addPreset('food','치즈')">치즈</button>
+        <button class="pc" onclick="addPreset('food','파스타')">파스타</button>
+        <button class="pc" onclick="addPreset('food','해산물')">해산물</button>
+        <button class="pc" onclick="addPreset('food','삼겹살')">삼겹살</button>
+        <button class="pc" onclick="addPreset('food','초밥')">초밥</button>
+        <button class="pc" onclick="addPreset('food','치킨')">치킨</button>
+        <span class="pc-add-wrap"><input class="pc-add-in" id="food-custom-in" placeholder="직접 입력" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomTag('food')}"><button class="pc-add-btn" onclick="addCustomTag('food')">+</button></span>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">✦ 특별한 기억</label><textarea class="fta" id="n-memory" placeholder="이 와인과 함께한 특별한 순간..." style="min-height:64px"></textarea></div>
+
+    <div class="btn-row">
+      <button class="btn btn-red" onclick="saveNote()">저장하기 ✓</button>
+      <button class="btn btn-o" onclick="goStep(1)">← 뒤로</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAIR -->
+<div class="page" id="pg-pair">
+  <div class="ph"><div class="pt">검색</div><div class="ps">와인 검색 · 페어링 · 가격 · 빈티지</div></div>
+  <div style="font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-bottom:8px">셀러에서 선택</div>
+  <div class="fg"><select class="fse" id="cellar-sel" onchange="if(this.value)document.getElementById('pair-in').value=this.value"><option value="">— 셀러의 와인 선택 —</option></select></div>
+  <div class="or-div">또는 직접 입력</div>
+  <div class="fg"><input class="fi" id="pair-in" placeholder="와인 이름 또는 종류 (예: Pinot Noir, Chablis...)" onkeydown="if(event.key==='Enter')doPairing()"></div>
+  <button class="btn btn-red" onclick="doPairing()">AI 검색</button>
+  <div id="pair-loading" class="hidden loading"><div class="spinner"></div><div class="ltxt">분석 중...</div></div>
+  <div id="pair-result"></div>
+  <div id="pair-err" class="hidden"></div>
+</div>
+
+<!-- MAP -->
+<div class="page" id="pg-map">
+  <div class="ph"><div class="pt">MAP</div><div class="ps">콜키지 가능 레스토랑</div></div>
+  <div class="map-search-row">
+    <input class="fi" id="map-in" placeholder="지역 입력 (예: 서울 강남, 홍성...)" onkeydown="if(event.key==='Enter')findCorkage()">
+    <button class="map-gps-btn" onclick="useGPS()" title="현재 위치로 검색">📍</button>
+    <button class="btn btn-red" style="width:auto;padding:0 16px;border-radius:var(--r-sm)" onclick="findCorkage()">검색</button>
+  </div>
+  <div style="font-size:11px;color:var(--g3);line-height:1.6">GPS 버튼으로 현재 위치 주변을 검색하거나 지역명을 직접 입력하세요.</div>
+  <div id="map-container"></div>
+  <div id="map-loading" class="hidden loading"><div class="spinner"></div><div class="ltxt">검색 중...</div></div>
+  <div id="map-result" class="mt12"></div>
+  <div id="map-err" class="hidden mt12"></div>
+</div>
+
+<!-- BOTTOM NAV: 셀러|노트|기록(FAB)|페어링|콜키지 -->
+<nav class="bnav">
+  <button class="bn active" onclick="showPage(this,'cellar')">
+    <span class="bn-icon">🍷</span><span class="bn-lbl">셀러</span><div class="bn-bar"></div>
+  </button>
+  <button class="bn" onclick="showPage(this,'notes')">
+    <span class="bn-icon">📓</span><span class="bn-lbl">노트</span><div class="bn-bar"></div>
+  </button>
+  <button class="bn-fab" onclick="showPageFab(this,'record')">
+    <div class="bn-fab-circle">✏️</div>
+    <span class="bn-fab-lbl">기록</span>
+  </button>
+  <button class="bn" onclick="showPage(this,'pair')">
+    <span class="bn-icon">🍽️</span><span class="bn-lbl">검색</span><div class="bn-bar"></div>
+  </button>
+  <button class="bn" onclick="showPage(this,'map')">
+    <span class="bn-icon">🗺️</span><span class="bn-lbl">콜키지</span><div class="bn-bar"></div>
+  </button>
+</nav>
+
+<!-- DETAIL SHEET -->
+<div class="sheet-bg" id="sheet-bg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-hd">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div style="flex:1;min-width:0">
+        <div class="sheet-name" id="sh-name"></div>
+        <div class="sheet-meta" id="sh-meta"></div>
+        <div style="margin-top:7px" id="sh-badges"></div>
+      </div>
+      <button onclick="closeSheet()" style="background:none;border:var(--linethin);border-radius:50%;width:30px;height:30px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--g3);flex-shrink:0;margin-top:2px">✕</button>
+    </div>
+  </div>
+  <div class="sheet-body" id="sh-body"></div>
+  <div style="padding:0 18px 8px;display:flex;gap:8px">
+    <button class="btn btn-o" onclick="delCurrent()" style="font-size:10px;letter-spacing:1.5px">삭제</button>
+    <button class="btn" onclick="closeSheet()" style="font-size:10px;letter-spacing:1.5px">닫기</button>
+  </div>
+</div>
+<div class="settings-panel" id="settings-panel"><div class="settings-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3)">AI 설정</span><button onclick="closeSettings()" style="background:none;border:var(--linethin);border-radius:50%;width:28px;height:28px;font-size:13px;cursor:pointer;color:var(--g3);display:flex;align-items:center;justify-content:center">✕</button></div><div style="font-size:12px;color:var(--g4);margin-bottom:14px;line-height:1.6">Gemini API 키 입력시 모든 AI 기능에 Gemini 사용.<br>미입력시 Claude API (Claude.ai 전용).</div><div style="display:flex;gap:8px"><input class="fi" id="gemini-key-input" type="password" placeholder="Gemini API 키 (AIza...)" style="flex:1;font-size:13px"><button onclick="saveGeminiKey()" style="background:var(--black);border:none;border-radius:var(--r-sm);color:#fff;cursor:pointer;font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:0 14px">저장</button></div><div style="font-size:11px;color:var(--g3);margin-top:7px">무료 키: <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--red)">aistudio.google.com</a></div><div id="api-status" style="font-size:11px;margin-top:6px;font-family:var(--cond);font-weight:700;letter-spacing:1px"></div></div></div>
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+var S={tags:{aroma:[],palate:[],food:[]},rating:0,type:'red',cfilter:'all',nfilter:'all',cid:null,scanned:null,thumb:null};
+var TYPES={red:'레드',white:'화이트',rose:'로제',sparkling:'스파클링',dessert:'디저트',fortified:'주정강화'};
+var TCLR={red:'#B8202E',white:'#C4A035',rose:'#D4728A',sparkling:'#4A90B8',dessert:'#B8860B',fortified:'#8B6914'};
+var RKWD=['','미흡','평범','좋음','훌륭함','완벽'];
+var CHKR={a:'산도',t:'타닌',s:'당도',b:'바디'};
+var FKEYS=['1-15초','15-30초','30-45초','45-60초','1분+'];
+var FGRADES=['짧음','보통','긴 편','매우 긴','탁월'];
+var FCLR=['#E8A020','#C8A535','#6BA05A','#4A90B8','#9B2232'];
+var AROMAPRS={
+  red:['블랙베리','체리','자두','카시스','블루베리','바닐라','오크','가죽','담배','후추','초콜릿','미네랄','장미','트러플'],
+  white:['레몬','사과','배','복숭아','열대과일','망고','꿀','버터','바닐라','미네랄','재스민','허브','시트러스'],
+  rose:['딸기','라즈베리','복숭아','수박','장미','크랜베리','봄꽃','감귤'],
+  sparkling:['사과','레몬','이스트','토스트','미네랄','버섯','크림','브리오슈','아몬드'],
+  dessert:['꿀','살구','무화과','건포도','캐러멜','아몬드','오렌지껍질'],
+  fortified:['호두','건포도','말린무화과','초콜릿','커피','캐러멜','오렌지']
+};
+var DB={
+  get:function(){try{return JSON.parse(localStorage.getItem('vl7')||'[]')}catch(e){return[]}},
+  set:function(d){
+    try{
+      localStorage.setItem('vl7',JSON.stringify(d));
+    }catch(e){
+      // QuotaExceeded: strip thumbnails from oldest notes and retry
+      var stripped=d.map(function(n,i){
+        if(i===0) return n;
+        var c={};for(var k in n){c[k]=n[k];}c.thumb=null;return c;
+      });
+      try{localStorage.setItem('vl7',JSON.stringify(stripped));}catch(e2){}
+    }
+  }
+};
+var gmapQuery='';
+var leafMap=null;
+
+// NAV
+function showPage(btn,id){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.bn').forEach(function(b){b.classList.remove('active')});
+  document.querySelectorAll('.bn-fab').forEach(function(b){b.classList.remove('active')});
+  document.getElementById('pg-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='cellar')renderCellar();
+  if(id==='notes')renderNotes();
+  if(id==='pair')fillCellarSel();
+  if(id==='map'){}
+}
+function showPageFab(btn,id){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.bn').forEach(function(b){b.classList.remove('active')});
+  document.querySelectorAll('.bn-fab').forEach(function(b){b.classList.remove('active')});
+  document.getElementById('pg-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// STEPS
+function goStep(n){
+  document.getElementById('s1').classList.toggle('hidden',n!==1);
+  document.getElementById('s2').classList.toggle('hidden',n!==2);
+  document.getElementById('step1').className='step'+(n===1?' active':' done');
+  document.getElementById('step2').className='step'+(n===2?' active':'');
+  window.scrollTo(0,0);
+}
+function goS2(){
+  if(!document.getElementById('n-name').value.trim()){toast('와인 이름을 입력해주세요');return;}
+  goStep(2);
+}
+
+
+// AI UNIFIED
+function getGK(){return localStorage.getItem('gk')||'';}
+function saveGeminiKey(){var k=document.getElementById('gemini-key-input').value.trim();var s=document.getElementById('api-status');if(k){try{localStorage.setItem('gk',k);s.textContent='✓ 저장됨 — Gemini 활성';s.style.color='#4caf50';toast('Gemini API 키 저장됨 ✓');}catch(e){s.textContent='오류: '+e.message;s.style.color='var(--red)';}}else{try{localStorage.removeItem('gk');}catch(e){}s.textContent='Claude API 사용 중';s.style.color='var(--g3)';}}
+function openSettings(){var k=getGK();if(k)document.getElementById('gemini-key-input').value=k;var s=document.getElementById('api-status');s.textContent=k?'Gemini API 활성':'Claude API 사용 중';s.style.color=k?'var(--red)':'var(--g3)';document.getElementById('settings-panel').classList.add('open');}
+function closeSettings(){document.getElementById('settings-panel').classList.remove('open');}
+function callGemini(prompt,b64,mt){
+  var key=getGK();if(!key){return Promise.reject(new Error('API 키 없음'));}
+  // Try flash-lite first (highest free quota), fallback to flash-exp
+  var models=['gemini-2.0-flash-lite','gemini-2.0-flash-exp','gemini-1.5-flash-latest'];
+  function tryModel(i){
+    if(i>=models.length)return Promise.reject(new Error('모든 Gemini 모델 시도 실패'));
+    var url='https://generativelanguage.googleapis.com/v1beta/models/'+models[i]+':generateContent?key='+key;
+    var parts=[];
+    if(b64&&mt)parts.push({inlineData:{mimeType:mt,data:b64}});
+    parts.push({text:prompt});
+    var body=JSON.stringify({contents:[{parts:parts}],generationConfig:{maxOutputTokens:1500,temperature:0.4}});
+    return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:body,mode:'cors'})
+    .then(function(r){
+      if(r.status===429||r.status===404){return tryModel(i+1);}
+      if(!r.ok)return r.text().then(function(t){throw new Error('Gemini '+r.status+': '+t.slice(0,80));});
+      return r.json();
+    })
+    .then(function(d){
+      if(!d||!d.candidates)return tryModel(i+1);
+      return(d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts&&d.candidates[0].content.parts[0]&&d.candidates[0].content.parts[0].text)||'';
+    });
+  }
+  return tryModel(0);
+}
+function callAI(prompt,b64,mt){
+  if(!getGK())return callClaude(prompt,b64,mt);
+  // Try Gemini, auto-fallback to Claude on any error
+  return callGemini(prompt,b64,mt).catch(function(e){
+    console.warn('Gemini 실패, Claude로 전환:', e.message);
+    return callClaude(prompt,b64,mt);
+  });
+}
+function callClaude(prompt,b64,mt){
+  var content=[];if(b64&&mt)content.push({type:'image',source:{type:'base64',media_type:mt,data:b64}});content.push({type:'text',text:prompt});
+  return fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:content}]})})
+  .then(function(r){if(!r.ok)throw new Error('Claude '+r.status);return r.json();})
+  .then(function(d){return(d.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');});
+}
+function callAI(prompt,b64,mt){return getGK()?callGemini(prompt,b64,mt):callClaude(prompt,b64,mt);}
+function callSearch(prompt){
+  if(getGK())return callGemini(prompt);
+  return fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1800,tools:[{type:'web_search_20250305',name:'web_search'}],messages:[{role:'user',content:prompt}]})})
+  .then(function(r){if(!r.ok)throw new Error('API '+r.status);return r.json();})
+  .then(function(d){return(d.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');});
+}
+// SCAN
+var scannedFile=null;
+function handleDrop(e){e.preventDefault();document.getElementById('scan-zone').classList.remove('drag');var f=e.dataTransfer.files[0];if(f&&f.type.indexOf('image/')===0)showPreview(f);}
+function handleFile(e){var f=e.target.files[0];if(f)showPreview(f);}
+function showPreview(file){
+  scannedFile=file;
+  document.getElementById('preview-img').src=URL.createObjectURL(file);
+  document.getElementById('no-preview').classList.add('hidden');
+  document.getElementById('with-preview').classList.remove('hidden');
+  document.getElementById('scan-done').classList.add('hidden');
+  document.getElementById('scan-err').classList.add('hidden');
+  document.getElementById('scan-reset-btn').style.display='none';
+  // generate thumbnail for storage
+  // Auto-trigger scan (resizeThumb is async, doScan can proceed in parallel)
+  resizeThumb(file,function(t){S.thumb=t;});
+  doScan();
+}
+function resizeThumb(file,cb){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var maxW=96;var maxH=128;
+      var scale=Math.min(1,maxW/img.width,maxH/img.height);
+      var c=document.createElement('canvas');
+      c.width=Math.round(img.width*scale);
+      c.height=Math.round(img.height*scale);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      cb(c.toDataURL('image/jpeg',0.6));
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function resetScan(){
+  scannedFile=null;S.scanned=null;S.thumb=null;
+  document.getElementById('no-preview').classList.remove('hidden');
+  document.getElementById('with-preview').classList.add('hidden');
+  document.getElementById('scan-done').classList.add('hidden');
+  document.getElementById('scan-err').classList.add('hidden');
+  document.getElementById('file-in').value='';
+}
+function skipScanToInfo(){
+  resetScan();
+  toast('직접 입력해주세요');
+}
+function doScan(){
+  if(!scannedFile)return;
+  document.getElementById('scan-loading').classList.remove('hidden');
+  document.getElementById('scan-reset-btn').style.display='none';
+  document.getElementById('scan-err').classList.add('hidden');
+  toB64(scannedFile).then(function(b64){
+    var mt=scannedFile.type||'image/jpeg';
+    var pr='Analyze wine label. Return ONLY JSON:\n{"name":"wine name","producer":"winery","vintage":"year or null","country":"country","region":"region or null","grape":"varieties or null","type":"red|white|rose|sparkling|dessert|fortified","alcohol":"13.5% or null","confidence":"high|medium|low"}';
+    return callAI(pr,b64,mt);
+  }).then(function(txt){
+    var m=txt.match(/\{[\s\S]*?\}/);if(!m)throw new Error('파싱 실패');
+    var info=JSON.parse(m[0]);S.scanned=info;
+    renderScanDone(info);fillFromScan(info);
+    document.getElementById('scan-loading').classList.add('hidden');
+    document.getElementById('scan-reset-btn').style.display='block';
+    }).catch(function(e){
+    document.getElementById('scan-loading').classList.add('hidden');
+    document.getElementById('scan-err').classList.remove('hidden');
+    document.getElementById('scan-err').innerHTML=
+      '<div class="errbox mt8" style="margin-bottom:8px">라벨 분석 오류: '+e.message+'<br><small style="opacity:.7">Claude.ai 앱에서 동작합니다.</small></div>';
+    document.getElementById('scan-reset-btn').style.display='block';
+  });
+}
+function renderScanDone(info){
+  document.getElementById('scan-loading').classList.add('hidden');
+  var flds=[{l:'이름',v:info.name},{l:'생산자',v:info.producer},{l:'빈티지',v:info.vintage},{l:'원산지',v:info.country},{l:'지역',v:info.region},{l:'종류',v:TYPES[info.type]||info.type}];
+  document.getElementById('ext-grid').innerHTML=flds.map(function(f){return '<div class="ef"><div class="ef-l">'+f.l+'</div><div class="ef-v">'+(f.v||'—')+'</div></div>';}).join('');
+  document.getElementById('scan-done').classList.remove('hidden');
+}
+function fillFromScan(d){
+  function sv(id,v){if(v&&v!=='null')document.getElementById(id).value=v;}
+  sv('n-name',d.name);sv('n-producer',d.producer);sv('n-vintage',d.vintage);
+  sv('n-country',d.country);sv('n-region',d.region);sv('n-grape',d.grape);
+  if(d.type){
+    document.querySelectorAll('.tp').forEach(function(b){b.classList.remove('sel')});
+    var types=['red','white','rose','sparkling','dessert','fortified'];
+    var idx=types.indexOf(d.type);if(idx<0)idx=0;
+    var btns=document.querySelectorAll('.tp');if(btns[idx])btns[idx].classList.add('sel');
+    document.getElementById('n-type').value=d.type;S.type=d.type;renderAromaPrs(d.type);
+  }
+}
+
+// FORM
+function pickType(btn,type){
+  document.querySelectorAll('.tp').forEach(function(b){b.classList.remove('sel')});
+  btn.classList.add('sel');document.getElementById('n-type').value=type;
+  S.type=type;renderAromaPrs(type);
+}
+function setRating(v){
+  S.rating=v;document.getElementById('n-rating').value=v;
+  document.querySelectorAll('.rk').forEach(function(b,i){b.classList.toggle('act',i<v)});
+}
+function toggleFinish(i){
+  var el=document.getElementById('fs-'+i);
+  el.classList.toggle('open');
+}
+function addTag(e,type){
+  if(e.key!=='Enter'&&e.key!==',')return;e.preventDefault();
+  var inp=document.getElementById(type+'-in');var v=inp.value.trim();if(!v)return;
+  if(S.tags[type].indexOf(v)<0){S.tags[type].push(v);renderTags(type);}inp.value='';
+}
+function addPreset(type,v){if(S.tags[type].indexOf(v)<0){S.tags[type].push(v);renderTags(type);}}
+function removeTag(type,v){S.tags[type]=S.tags[type].filter(function(t){return t!==v});renderTags(type);}
+function focusTi(type){var inp=document.getElementById(type+'-in');inp.focus();inp.placeholder='직접 입력 후 Enter...';}
+function addCustomTag(type){
+  var inp=document.getElementById(type+'-custom-in');
+  if(!inp)return;
+  var v=inp.value.trim();if(!v)return;
+  addPreset(type,v);inp.value='';inp.focus();
+}
+function renderTags(type){
+  var wrap=document.getElementById(type+'-ta');var inp=document.getElementById(type+'-in');
+  wrap.querySelectorAll('.tag').forEach(function(t){t.remove()});
+  S.tags[type].forEach(function(v){
+    var el=document.createElement('div');el.className='tag';
+    el.innerHTML=v+'<button class="tag-x" onclick="removeTag(\''+type+'\',\''+v+'\')">&#215;</button>';
+    wrap.insertBefore(el,inp);
+  });
+}
+function renderAromaPrs(type){
+  var list=AROMAPRS[type]||AROMAPRS.red;
+  var b=list.map(function(a){return '<button class="pc" onclick="addPreset(\'aroma\',\''+a+'\')">'+a+'</button>';}).join('');
+  b+='<span class="pc-add-wrap"><input class="pc-add-in" id="aroma-custom-in" placeholder="직접 입력" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCustomTag(\'aroma\')}"><button class="pc-add-btn" onclick="addCustomTag(\'aroma\')">+</button></span>';
+  document.getElementById('aroma-prs').innerHTML=b;
+}
+function usl(el,vid){document.getElementById(vid).textContent=el.value;}
+
+function saveNote(){
+  var name=document.getElementById('n-name').value.trim();
+  if(!name){toast('와인 이름을 입력해주세요');return;}
+  var finishes=[];
+  for(var i=0;i<5;i++){var v=document.getElementById('fin-'+i).value.trim();finishes.push(v);}
+  var note={
+    id:Date.now()+'',name:name,
+    producer:document.getElementById('n-producer').value.trim(),
+    vintage:document.getElementById('n-vintage').value,
+    country:document.getElementById('n-country').value.trim(),
+    region:document.getElementById('n-region').value.trim(),
+    grape:document.getElementById('n-grape').value.trim(),
+    date:document.getElementById('n-date').value||new Date().toISOString().slice(0,10),
+    type:document.getElementById('n-type').value,
+    rating:S.rating,finishes:finishes,
+    aromas:S.tags.aroma.slice(),palates:S.tags.palate.slice(),foods:S.tags.food.slice(),
+    chars:{a:+document.getElementById('sl-a').value,t:+document.getElementById('sl-t').value,
+           s:+document.getElementById('sl-s').value,b:+document.getElementById('sl-b').value},
+    notes:document.getElementById('n-notes').value.trim(),
+    place:document.getElementById('n-place').value.trim(),
+    companions:document.getElementById('n-companions').value.trim(),
+    memory:document.getElementById('n-memory').value.trim(),
+    thumb:S.thumb||null
+  };
+  var notes=DB.get();notes.unshift(note);DB.set(notes);
+  toast('저장되었습니다!');resetAll();
+}
+function resetAll(){
+  ['n-name','n-producer','n-vintage','n-country','n-region','n-grape','n-notes','n-place','n-companions','n-memory'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('n-date').value=new Date().toISOString().slice(0,10);
+  for(var i=0;i<5;i++)document.getElementById('fin-'+i).value='';
+  S.tags={aroma:[],palate:[],food:[]};['aroma','palate','food'].forEach(function(t){renderTags(t)});
+  S.rating=0;document.getElementById('n-rating').value=0;
+  document.querySelectorAll('.rk').forEach(function(b){b.classList.remove('act')});
+  document.querySelectorAll('.tp').forEach(function(b,i){b.classList.toggle('sel',i===0)});
+  document.getElementById('n-type').value='red';S.type='red';renderAromaPrs('red');
+  [['sl-a','cv-a',3],['sl-t','cv-t',3],['sl-s','cv-s',2],['sl-b','cv-b',3]].forEach(function(a){
+    document.getElementById(a[0]).value=a[2];document.getElementById(a[1]).textContent=a[2];
+  });
+  for(var j=0;j<5;j++){var fs=document.getElementById('fs-'+j);fs.classList.toggle('open',j===0);}
+  scannedFile=null;S.scanned=null;S.thumb=null;
+  document.getElementById('no-preview').classList.remove('hidden');
+  document.getElementById('with-preview').classList.add('hidden');
+  document.getElementById('scan-done').classList.add('hidden');
+  document.getElementById('file-in').value='';
+  goStep(1);
+}
+
+// NOTES DIARY
+function setNFilter(btn,f){
+  document.querySelectorAll('.nfb').forEach(function(b){b.classList.remove('act')});
+  btn.classList.add('act');S.nfilter=f;renderNotes();
+}
+function renderNotes(){
+  var all=DB.get();
+  var filtered=S.nfilter==='all'?all:all.filter(function(n){return n.type===S.nfilter});
+  var list=document.getElementById('diary-list');
+  var empty=document.getElementById('notes-empty');
+  if(!filtered.length){list.innerHTML='';empty.classList.remove('hidden');return;}
+  empty.classList.add('hidden');
+  list.innerHTML=filtered.map(function(n){
+    var clr=TCLR[n.type]||'#B8202E';
+    var stars=[1,2,3,4,5].map(function(i){return '<div class="dcs '+(i<=(n.rating||0)?'on':'off')+'"></div>';}).join('');
+    var typTag='<span class="dcard-tag" style="background:'+clr+'22;color:'+clr+'">'+(TYPES[n.type]||n.type)+'</span>';
+    var aromaTags=(n.aromas||[]).slice(0,2).map(function(a){return '<span class="dcard-tag" style="background:var(--g1);color:var(--g4)">'+a+'</span>';}).join('');
+    var photoHTML=n.thumb?'<img class="dcard-photo" src="'+n.thumb+'" alt="">':'<div class="dcard-photo-ph">🍷</div>';
+    var ctx='';
+    if(n.place||n.companions||(n.foods&&n.foods.length)){
+      ctx='<div class="dcard-ctx">';
+      if(n.place)ctx+='<span class="dcard-ctx-item">🏠 '+n.place+'</span>';
+      if(n.companions)ctx+='<span class="dcard-ctx-item">👥 '+n.companions+'</span>';
+      if(n.foods&&n.foods.length)ctx+='<span class="dcard-ctx-item">🍽️ '+n.foods.slice(0,2).join(', ')+'</span>';
+      ctx+='</div>';
+    }
+    return '<div class="dcard" onclick="openSheet(\''+n.id+'\')">'+
+      '<div class="dcard-main">'+
+        '<div class="dcard-accent" style="background:'+clr+'"></div>'+
+        photoHTML+
+        '<div class="dcard-body">'+
+          '<div class="dcard-date">'+n.date+'</div>'+
+          '<div class="dcard-name">'+n.name+'</div>'+
+          '<div class="dcard-meta">'+[n.producer,n.vintage,n.region,n.country].filter(Boolean).join(' · ')+'</div>'+
+          '<div class="dcard-stars">'+stars+'</div>'+
+          '<div class="dcard-tags">'+typTag+aromaTags+'</div>'+
+          (n.notes?'<div class="dcard-preview">'+n.notes+'</div>':'')+
+        '</div>'+
+      '</div>'+ctx+
+    '</div>';
+  }).join('');
+}
+
+
+// ═══════════════════════════════════════════
+// WORLD MAP
+// ═══════════════════════════════════════════
+var COUNTRY_MAP = {
+  'france':'FR','프랑스':'FR','italy':'IT','이탈리아':'IT',
+  'spain':'ES','스페인':'ES','germany':'DE','독일':'DE',
+  'portugal':'PT','포르투갈':'PT','austria':'AT','오스트리아':'AT',
+  'hungary':'HU','헝가리':'HU','greece':'GR','그리스':'GR',
+  'argentina':'AR','아르헨티나':'AR','chile':'CL','칠레':'CL',
+  'usa':'US','united states':'US','미국':'US','us':'US',
+  'australia':'AU','호주':'AU','new zealand':'NZ','뉴질랜드':'NZ',
+  'south africa':'ZA','남아프리카':'ZA','남아공':'ZA',
+  'china':'CN','중국':'CN','japan':'JP','일본':'JP',
+  'uk':'GB','united kingdom':'GB','england':'GB','영국':'GB',
+  'georgia':'GE','조지아':'GE','moldova':'MD','몰도바':'MD',
+  'romania':'RO','루마니아':'RO','bulgaria':'BG','불가리아':'BG',
+  'croatia':'HR','크로아티아':'HR','slovenia':'SI','슬로베니아':'SI',
+  'lebanon':'LB','레바논':'LB','israel':'IL','이스라엘':'IL',
+  'mexico':'MX','멕시코':'MX','brazil':'BR','브라질':'BR',
+  'uruguay':'UY','우루과이':'UY','canada':'CA','캐나다':'CA'
+};
+var FRANCE_REGIONS = {
+  'bordeaux':'FR-BOR','보르도':'FR-BOR',
+  'burgundy':'FR-BUR','bourgogne':'FR-BUR','부르고뉴':'FR-BUR',
+  'champagne':'FR-CHA','샹파뉴':'FR-CHA',
+  'rhone':'FR-RHO','론':'FR-RHO',
+  'loire':'FR-LOI','루아르':'FR-LOI',
+  'alsace':'FR-ALS','알자스':'FR-ALS',
+  'provence':'FR-PRO','프로방스':'FR-PRO',
+  'languedoc':'FR-LAN','랑그독':'FR-LAN'
+};
+var FR_REGION_LABELS = {
+  'FR-BOR':'보르도','FR-BUR':'부르고뉴','FR-CHA':'샹파뉴',
+  'FR-RHO':'론','FR-LOI':'루아르','FR-ALS':'알자스',
+  'FR-PRO':'프로방스','FR-LAN':'랑그독-루시용'
+};
+var visitedISO = {};
+var visitedFRRegions = {};
+var selectedCountry = null;
+
+function getCountryISO(name){
+  if(!name)return null;
+  var n=name.toLowerCase().trim();
+  return COUNTRY_MAP[n]||null;
+}
+function getFRRegion(text){
+  if(!text)return null;
+  var t=text.toLowerCase();
+  for(var k in FRANCE_REGIONS){if(t.indexOf(k)!==-1)return FRANCE_REGIONS[k];}
+  return null;
+}
+function buildWorldMap(visited){return '';}
+function handleMapClick(e){var cid=e.target&&e.target.getAttribute?e.target.getAttribute('data-cid'):null;if(cid)selectCountry(cid);}
+var _wmd=null;
+function initWorldMap(vis,sel){
+  var wrap=document.getElementById('world-map-svg-container');if(!wrap)return;
+  var ISONUM={'250':'FR','724':'ES','380':'IT','276':'DE','620':'PT','840':'US','032':'AR','152':'CL','036':'AU','554':'NZ','710':'ZA','156':'CN','392':'JP','124':'CA','076':'BR','826':'GB','300':'GR','040':'AT','348':'HU','642':'RO','100':'BG','191':'HR','268':'GE','498':'MD','422':'LB','376':'IL','484':'MX','858':'UY','643':'RU','804':'UA','705':'SI','756':'CH','528':'NL','208':'DK','752':'SE','246':'FI','578':'NO','372':'IE','056':'BE','616':'PL'};
+  function draw(world){
+    var W=wrap.clientWidth||300;var H=Math.round(W*0.55);
+    var proj=d3.geoMercator().scale(W/7.2).translate([W/2,H*0.72]).clipExtent([[0,0],[W,H]]);
+    var pathFn=d3.geoPath().projection(proj);
+    var countries=topojson.feature(world,world.objects.countries);
+    var mesh=topojson.mesh(world,world.objects.countries,function(a,b){return a!==b;});
+    var ns='http://www.w3.org/2000/svg';
+    var svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('width','100%');
+    svg.style.cssText='display:block;border-radius:8px;cursor:pointer;background:#000';
+    function mk(tag,at){var el=document.createElementNS(ns,tag);Object.keys(at).forEach(function(k){el.setAttribute(k,at[k]);});return el;}
+    svg.appendChild(mk('path',{d:pathFn({type:'Sphere'}),fill:'#000'}));
+    var grat=d3.geoGraticule()();
+    svg.appendChild(mk('path',{d:pathFn(grat)||'',fill:'none',stroke:'rgba(255,255,255,0.07)','stroke-width':'0.3'}));
+    countries.features.forEach(function(feat){
+      var num=String(feat.id||'').padStart(3,'0');var iso=ISONUM[num];
+      var isV=iso&&vis&&vis[iso];var isSel=iso&&iso===sel;
+      var fill=isSel?'#e05060':(isV?'#B8202E':'#111111');
+      var p=mk('path',{d:pathFn(feat)||'',fill:fill,stroke:'rgba(255,255,255,0.4)','stroke-width':'0.35'});
+      if(iso){p.setAttribute('data-cid',iso);}svg.appendChild(p);
+    });
+    svg.appendChild(mk('path',{d:pathFn(mesh)||'',fill:'none',stroke:'rgba(255,255,255,0.4)','stroke-width':'0.5'}));
+    wrap.innerHTML='';wrap.appendChild(svg);
+    svg.addEventListener('click',function(e){var cid=e.target.getAttribute?e.target.getAttribute('data-cid'):null;if(cid)selectCountry(cid);});
+  }
+  if(_wmd){draw(_wmd);return;}
+  wrap.innerHTML='<div style="color:rgba(255,255,255,.3);font-size:11px;padding:16px 0;text-align:center">지도 로딩 중...</div>';
+  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(function(r){return r.json();}).then(function(d){_wmd=d;draw(d);}).catch(function(){wrap.innerHTML='<div style="color:rgba(255,255,255,.3);font-size:11px;padding:8px 0">지도 로드 실패</div>';});
+}
+function selectCountry(iso){
+  selectedCountry = iso;
+  var notes = DB.get();
+  updateWorldMap(notes);
+  initWorldMap(visitedISO, selectedCountry);
+  var panel = document.getElementById('region-panel');
+  var chips = document.getElementById('region-chips');
+  if(iso === 'FR'){
+    panel.classList.add('open');
+    document.getElementById('region-title').textContent = '프랑스 와인 지역';
+    chips.innerHTML = '';
+    Object.keys(FR_REGION_LABELS).forEach(function(k){
+      var isV = visitedFRRegions[k] ? true : false;
+      var span = document.createElement('span');
+      span.className = 'region-chip' + (isV ? ' visited' : '');
+      span.textContent = FR_REGION_LABELS[k];
+      chips.appendChild(span);
+    });
+  } else {
+    panel.classList.remove('open');
+  }
+}
+
+function updateWorldMap(notes){
+  var wrap = document.getElementById('world-map-wrap');
+  if(!notes || !notes.length){wrap.style.display = 'none'; return;}
+  wrap.style.display = 'block';
+  visitedISO = {}; visitedFRRegions = {};
+  notes.forEach(function(n){
+    var iso = getCountryISO(n.country);
+    if(iso) visitedISO[iso] = true;
+    if(iso === 'FR'){
+      var allText = (n.region || '') + ' ' + (n.notes || '') + ' ' + (n.name || '');
+      var fr = getFRRegion(allText);
+      if(fr) visitedFRRegions[fr] = true;
+    }
+  });
+  var count = Object.keys(visitedISO).length;
+  document.getElementById('world-map-count').textContent = count + '개국';
+  initWorldMap(visitedISO, selectedCountry);
+}
+
+// CELLAR
+function renderCellar(){
+  var all=DB.get();
+  var stats=document.getElementById('cellar-stats');
+  var hof=document.getElementById('hof-sec');
+  var subtabs=document.getElementById('subtabs');
+  var list=document.getElementById('wine-list');
+  var empty=document.getElementById('cellar-empty');
+  if(!all.length){stats.style.display='none';hof.style.display='none';subtabs.style.display='none';list.innerHTML='';empty.classList.remove('hidden');updateWorldMap([]);return;}
+  empty.classList.add('hidden');stats.style.display='grid';subtabs.style.display='flex';
+  updateWorldMap(all);
+  var rated=all.filter(function(n){return n.rating>0});
+  var avg=rated.length?(rated.reduce(function(a,n){return a+n.rating},0)/rated.length).toFixed(1):'—';
+  var countries=new Set(all.filter(function(n){return n.country}).map(function(n){return n.country})).size;
+  var best=all.length?Math.max.apply(null,all.map(function(n){return n.rating||0})):0;
+  document.getElementById('st-t').textContent=all.length;
+  document.getElementById('st-a').textContent=rated.length?avg:'—';
+  document.getElementById('st-c').textContent=countries||'—';
+  document.getElementById('st-b').textContent=best?best+'/5':'—';
+  var hasRated=all.some(function(n){return n.rating>0;});
+  if(hasRated){hof.style.display='block';renderRack(all,S.cfilter);}else{hof.style.display='none';}
+  var filtered=S.cfilter==='all'?all:all.filter(function(n){return n.type===S.cfilter});
+  if(!filtered.length){list.innerHTML='<div style="text-align:center;padding:28px 0;color:var(--g3);font-size:13px">해당 종류의 기록이 없습니다</div>';return;}
+  list.innerHTML=filtered.map(function(n){
+    var stars=[1,2,3,4,5].map(function(i){return '<div class="wstar '+(i<=(n.rating||0)?'on':'off')+'"></div>';}).join('');
+    var tags=(n.aromas||[]).slice(0,4).map(function(a){return '<span class="wtag">'+a+'</span>';}).join('');
+    if((n.aromas||[]).length>4)tags+='<span class="wtag">+'+(n.aromas.length-4)+'</span>';
+    return '<div class="wcard" onclick="openSheet(\''+n.id+'\')">'+
+      '<div class="wcard-accent" style="background:'+(TCLR[n.type]||'#B8202E')+'"></div>'+
+      '<div class="wcard-body"><div class="wcard-name">'+n.name+'</div>'+
+      '<div class="wcard-meta">'+[n.producer,n.vintage,n.region,n.country].filter(Boolean).join(' · ')+'</div>'+
+      '<div class="wcard-stars">'+stars+'</div>'+(tags?'<div class="wcard-tags">'+tags+'</div>':'')+
+      '</div><div class="wcard-right"><span class="wtype-badge">'+(TYPES[n.type]||n.type)+'</span>'+
+      '<span style="font-size:10px;color:var(--g3)">'+n.date+'</span></div></div>';
+  }).join('');
+}
+function setCFilter(btn,f){
+  document.querySelectorAll('.stb').forEach(function(b){b.classList.remove('act')});
+  btn.classList.add('act');S.cfilter=f;renderCellar();
+}
+
+// HALL OF FAME RACK
+function renderRack(all,ftype){
+  var TLIST=['red','white','rose','sparkling','dessert','fortified'];
+  var TKR={red:'\ub808\ub4dc',white:'\ud654\uc774\ud2b8',rose:'\ub85c\uc81c',sparkling:'\uc2a4\ud30c\ud074\ub9c1',dessert:'\ub514\uc800\ud2b8',fortified:'\uc8fc\uc815\uac15\ud654'};
+  var TACCENT={red:'#C8A535',white:'#8fba5a',rose:'#d4728a',sparkling:'#4A90B8',dessert:'#B8860B',fortified:'#8B6914'};
+  var RANK_ICONS=['🥇','🥈','🥉'];
+  var html='<div class="hof-track-wrap"><div class="hof-track">';
+  var hasAny=false;
+  TLIST.forEach(function(type){
+    if(ftype&&ftype!=='all'&&type!==ftype)return;
+    var group=all.filter(function(n){return n.type===type&&n.rating>0;});
+    if(!group.length)return;
+    hasAny=true;
+    group.sort(function(a,b){return b.rating-a.rating||(new Date(b.date)-new Date(a.date));});
+    var top3=group.slice(0,3);
+    var ac=TACCENT[type]||'#C8A535';
+    html+='<div class="hof-type-card">';
+    html+='<div class="hof-type-label" style="color:'+ac+'">'+TKR[type]+'</div>';
+    top3.forEach(function(wine,i){
+      var stars='★'.repeat(wine.rating||0);
+      html+='<div class="hof-wine-row" onclick="openSheet(\''+wine.id+'\')">';
+      html+='<span class="hof-rank" style="color:'+ac+'">'+RANK_ICONS[i]+'</span>';
+      html+='<div class="hof-wine-info">';
+      html+='<div class="hof-wine-name">'+(wine.name||'').slice(0,18)+((wine.name||'').length>18?'...':'')+'</div>';
+      html+='<div class="hof-wine-vintage">'+(wine.vintage||'')+(wine.vintage&&wine.country?' · ':'')+( wine.country||'')+'</div>';
+      html+='</div>';
+      html+='<span class="hof-stars">'+stars+'</span>';
+      html+='</div>';
+    });
+    // Empty slots
+    for(var i=top3.length;i<3;i++){
+      html+='<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;align-items:center;gap:8px">';
+      html+='<span style="font-family:var(--cond);font-size:11px;font-weight:700;width:16px;text-align:center;color:rgba(255,255,255,0.15)">'+RANK_ICONS[i]+'</span>';
+      html+='<span style="font-size:10px;color:rgba(255,255,255,0.15)">—</span></div>';
+    }
+    html+='</div>';
+  });
+  html+='</div></div>';
+  if(!hasAny)html='<div style="color:rgba(255,255,255,.3);font-size:12px;padding:8px 0">평점 기록 없음</div>';
+  document.getElementById('rack-wrap').innerHTML=html;
+}
+function handleRackClick(e){}
+
+function openSheet(id){
+  var n=DB.get().find(function(x){return x.id===id});if(!n)return;
+  S.cid=id;
+  document.getElementById('sh-name').textContent=n.name;
+  var meta=[n.producer,n.vintage,n.region,n.country].filter(Boolean).join(' · ');
+  if(n.grape)meta+='<br>'+n.grape;if(n.date)meta+='<br>'+n.date;
+  document.getElementById('sh-meta').innerHTML=meta;
+  var clr=TCLR[n.type]||'#B8202E';
+  document.getElementById('sh-badges').innerHTML='<span style="background:'+clr+';color:#fff;font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:3px 9px;border-radius:var(--r-sm)">'+(TYPES[n.type]||n.type)+'</span>';
+  var ch=n.chars||{};
+  var rH=n.rating?'<div class="sheet-sec"><div class="sheet-lbl">평점</div><div style="display:flex;gap:5px;margin-bottom:4px">'+[1,2,3,4,5].map(function(i){return '<div style="width:15px;height:15px;border-radius:3px;background:'+(i<=n.rating?'var(--red)':'var(--g1)')+'"></div>';}).join('')+'</div><span style="font-family:var(--cond);font-size:11px;font-weight:700;color:var(--g3)">'+n.rating+'/5 — '+(RKWD[n.rating]||'')+'</span></div>':'';
+  var arH=(n.aromas||[]).length?'<div class="sheet-sec"><div class="sheet-lbl">아로마</div><div style="display:flex;flex-wrap:wrap;gap:4px">'+(n.aromas||[]).map(function(a){return '<span class="tag">'+a+'</span>';}).join('')+'</div></div>':'';
+  var paH=(n.palates||[]).length?'<div class="sheet-sec"><div class="sheet-lbl">맛 표현</div><div style="display:flex;flex-wrap:wrap;gap:4px">'+(n.palates||[]).map(function(p){return '<span class="tag" style="background:var(--g2);color:var(--black)">'+p+'</span>';}).join('')+'</div></div>':'';
+  var chH=Object.keys(ch).length?'<div class="sheet-sec"><div class="sheet-lbl">특성</div>'+Object.keys(ch).map(function(k){var e=[k,ch[k]];return '<div class="dbar-row"><span class="dbar-l">'+(CHKR[e[0]]||e[0])+'</span><div class="dbar-track"><div class="dbar-fill" style="width:'+(e[1]*20)+'%"></div></div><span class="dbar-v">'+e[1]+'</span></div>';}).join('')+'</div>':'';
+  var fins=(n.finishes||[]).filter(function(v){return v&&v.trim();});
+  var finH=fins.length?'<div class="sheet-sec"><div class="sheet-lbl">여운 기록</div>'+fins.map(function(v,i){return v?'<div class="finish-detail"><div class="finish-detail-time" style="color:'+FCLR[i]+'">'+FKEYS[i]+' — '+FGRADES[i]+'</div><div class="finish-detail-txt">'+v+'</div></div>':'';}).join('')+'</div>':'';
+  var noH=n.notes?'<div class="sheet-sec"><div class="sheet-lbl">시음 노트</div><div style="font-size:13px;line-height:1.7">'+n.notes+'</div></div>':'';
+  var ctx=[];
+  if(n.place)ctx.push('<div class="ctx-row"><span class="ctx-icon">🏠</span>'+n.place+'</div>');
+  if(n.companions)ctx.push('<div class="ctx-row"><span class="ctx-icon">👥</span>'+n.companions+'</div>');
+  if(n.foods&&n.foods.length)ctx.push('<div class="ctx-row"><span class="ctx-icon">🍽️</span>'+n.foods.join(', ')+'</div>');
+  if(n.memory)ctx.push('<div class="ctx-row" style="font-style:italic;color:var(--g3)"><span class="ctx-icon">✦</span>'+n.memory+'</div>');
+  var ctxH=ctx.length?'<div class="sheet-sec"><div class="sheet-lbl">상황 기록</div>'+ctx.join('')+'</div>':'';
+  document.getElementById('sh-body').innerHTML=rH+arH+paH+chH+finH+noH+ctxH;
+  document.getElementById('sheet-bg').classList.add('open');
+  document.getElementById('sheet').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeSheet(){document.getElementById('sheet-bg').classList.remove('open');document.getElementById('sheet').classList.remove('open');document.body.style.overflow='';}
+function delCurrent(){if(!S.cid)return;DB.set(DB.get().filter(function(n){return n.id!==S.cid}));closeSheet();renderCellar();renderNotes();toast('삭제되었습니다');}
+
+// PAIR
+function fillCellarSel(){
+  var sel=document.getElementById('cellar-sel');
+  var notes=DB.get();
+  sel.innerHTML='<option value="">— 셀러의 와인 선택 —</option>';
+  notes.forEach(function(n){var o=document.createElement('option');o.value=n.name+(n.vintage?' '+n.vintage:'');o.textContent=n.name+(n.vintage?' '+n.vintage:'')+(n.type?' ('+TYPES[n.type]+')':'');sel.appendChild(o);});
+}
+function doPairing(){
+  var wine=document.getElementById('pair-in').value.trim();if(!wine){toast('와인을 입력해주세요');return;}
+  document.getElementById('pair-loading').classList.remove('hidden');
+  document.getElementById('pair-result').innerHTML='';document.getElementById('pair-err').classList.add('hidden');
+  var pr='Wine: "'+wine+'". ONLY valid JSON:\n{"pairings":[{"food":"음식명","emoji":"🥩","score":95,"reason":"이유 1-2문장 한국어"}],"restaurantTypes":["레스토랑 유형"],"serving":{"temp":"섭씨 온도","glass":"글라스 종류","decanting":"시간"},"price":{"koreaMin":"국내 최저가 예:₩45,000 또는 정보없음","koreaAvg":"국내 평균가 또는 정보없음","globalMin":"해외 최저가 예:$38 또는 정보없음","globalAvg":"해외 평균가 또는 정보없음"},"vintages":[{"year":2019,"score":96,"rating":"★★★★★","note":"한 줄 평 한국어"},{"year":2018,"score":88,"rating":"★★★★","note":"한 줄 평"},{"year":2017,"score":81,"rating":"★★★","note":"한 줄 평"}]}\n6-8 pairings, 3-5 vintages. All Korean text.';
+  callAI(pr).then(function(txt){
+    var m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('파싱 실패');renderPair(JSON.parse(m[0]),wine);
+  }).catch(function(e){document.getElementById('pair-loading').classList.add('hidden');document.getElementById('pair-err').classList.remove('hidden');document.getElementById('pair-err').innerHTML='<div class="errbox mt12">오류: '+e.message+'</div>';});
+}
+
+function renderPair(d,wine){
+  document.getElementById('pair-loading').classList.add('hidden');
+  var pairs=d.pairings||[];var srv=d.serving||{};var rests=d.restaurantTypes||[];
+  var pr=d.price||{};var vt=d.vintages||[];
+  var prHTML='';
+  if(pr.koreaMin||pr.globalMin){
+    prHTML='<div style="margin:14px 0 8px;font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red)">가격 정보</div>';
+    prHTML+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">';
+    var pf=[['국내 최저가',pr.koreaMin],['국내 평균가',pr.koreaAvg],['해외 최저가',pr.globalMin],['해외 평균가',pr.globalAvg]];
+    pf.forEach(function(p){prHTML+='<div style="background:var(--surface);border:var(--linethin);border-radius:var(--r);padding:10px 12px"><div style="font-family:var(--cond);font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g3);margin-bottom:4px">'+p[0]+'</div><div style="font-family:var(--cond);font-size:14px;font-weight:700">'+(p[1]||'—')+'</div></div>';});
+    prHTML+='</div>';
+  }
+  var vtHTML='';
+  if(vt.length){
+    vtHTML='<div style="margin:14px 0 8px;font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red)">빈티지 가이드</div>';
+    vtHTML+='<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">';
+    vt.forEach(function(v){vtHTML+='<div style="background:var(--surface);border:var(--linethin);border-radius:var(--r-sm);padding:9px 12px;display:flex;align-items:center;gap:10px"><span style="font-family:var(--cond);font-size:15px;font-weight:700;min-width:38px">'+v.year+'</span><span style="color:var(--red);font-size:12px;min-width:66px">'+v.rating+'</span><span style="font-size:11px;color:var(--g3)">'+v.note+'</span></div>';});
+    vtHTML+='</div>';
+  }
+  document.getElementById('pair-result').innerHTML=
+    '<div style="font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin:16px 0 10px">"'+wine+'" 분석</div>'+
+    '<div class="pair-cards">'+pairs.map(function(p){return '<div class="pcard"><span class="pcard-emoji">'+(p.emoji||'🍽️')+'</span><div class="pcard-name">'+p.food+'</div><div class="pcard-reason">'+p.reason+'</div><span class="pcard-score">'+p.score+'점</span></div>';}).join('')+'</div>'+
+    prHTML+vtHTML+
+    '<div class="pair-info"><div class="pi"><div class="pi-l">음용 온도</div><div class="pi-v">'+(srv.temp||'—')+'</div></div><div class="pi"><div class="pi-l">글라스</div><div class="pi-v" style="font-size:12px">'+(srv.glass||'—')+'</div></div><div class="pi"><div class="pi-l">디캔팅</div><div class="pi-v" style="font-size:12px">'+(srv.decanting||'—')+'</div></div></div>'+
+    (rests.length?'<div style="font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-bottom:8px">어울리는 레스토랑 유형</div><div class="rest-chips">'+rests.map(function(r){return '<span class="rchip">'+r+'</span>';}).join('')+'</div>':'');
+}
+
+
+// MAP — Leaflet + OpenStreetMap (no API key needed)
+function initLeafMap(lat,lng){
+  var container=document.getElementById('map-container');
+  container.style.display='block';
+  if(leafMap){leafMap.remove();leafMap=null;}
+  setTimeout(function(){
+    leafMap=L.map('map-container').setView([lat,lng],14);
+    setTimeout(function(){leafMap.invalidateSize();},300);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom:19
+    }).addTo(leafMap);
+    // center pin
+    L.circleMarker([lat,lng],{radius:7,color:'#B8202E',fillColor:'#B8202E',fillOpacity:0.5,weight:2}).addTo(leafMap);
+  },100);
+}
+function addRestaurantPin(lat,lng,name,fee){
+  if(!leafMap)return;
+  var icon=L.divIcon({
+    html:'<div style="background:#B8202E;color:#fff;font-family:\'Barlow Condensed\',sans-serif;font-size:11px;font-weight:700;padding:3px 8px;border-radius:5px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:translateY(-100%)">🍷 '+name+'</div>',
+    className:'',iconAnchor:[0,0]
+  });
+  L.marker([lat,lng],{icon:icon}).addTo(leafMap).bindPopup('<b>'+name+'</b>'+(fee?'<br><span style="color:#B8202E">'+fee+'</span>':''));
+}
+function geocodeRestaurant(rest,delay){
+  if(!rest.address)return;
+  setTimeout(function(){
+    fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(rest.address)+'&format=json&limit=1',{headers:{'Accept-Language':'ko'}})
+    .then(function(r){return r.json();})
+    .then(function(data){
+      if(data&&data.length){addRestaurantPin(+data[0].lat,+data[0].lon,rest.name,rest.corkageFee);}
+    }).catch(function(){});
+  },delay);
+}
+function useGPS(){
+  if(!navigator.geolocation){toast('GPS를 지원하지 않는 브라우저입니다');return;}
+  toast('현재 위치 확인 중...');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat=pos.coords.latitude;var lng=pos.coords.longitude;
+    fetch('https://nominatim.openstreetmap.org/reverse?lat='+lat+'&lon='+lng+'&format=json&accept-language=ko')
+    .then(function(r){return r.json();})
+    .then(function(data){
+      var addr=data.address||{};
+      var city=addr.city||addr.town||addr.county||addr.state_district||addr.state||'현재 위치';
+      document.getElementById('map-in').value=city;
+      findCorkage();
+    }).catch(function(){document.getElementById('map-in').value='현재 위치';findCorkage();});
+  },function(){toast('위치 접근이 거부되었습니다');});
+}
+function findCorkage(){
+  var loc=document.getElementById('map-in').value.trim();if(!loc){toast('지역을 입력해주세요');return;}
+  document.getElementById('map-loading').classList.remove('hidden');
+  document.getElementById('map-result').innerHTML='';
+  document.getElementById('map-err').classList.add('hidden');
+  // Geocode the searched location first
+  fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(loc)+'&format=json&limit=1&accept-language=ko')
+  .then(function(r){return r.json();})
+  .then(function(data){
+    if(data&&data.length){initLeafMap(+data[0].lat,+data[0].lon);}
+  }).catch(function(){});
+  // AI search for restaurants
+  var corkP='"'+loc+'" 지역의 콜키지 가능 레스토랑. ONLY JSON:\n{"restaurants":[{"name":"이름","type":"음식 종류","address":"도로명 전체 주소","corkageFee":"요금","phone":"전화 or null","note":"정보"}]}\n5-8개, 한국어.';
+  callSearch(corkP).then(function(txt){
+    var m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('파싱 실패');
+    renderMap(JSON.parse(m[0]),loc);
+  }).catch(function(e){
+    document.getElementById('map-loading').classList.add('hidden');
+    document.getElementById('map-err').classList.remove('hidden');
+    document.getElementById('map-err').innerHTML='<div class="errbox">오류: '+e.message+'<br><small style="opacity:.7">Claude.ai 환경에서 동작합니다.</small></div>';
+  });
+}
+function renderMap(d,loc){
+  document.getElementById('map-loading').classList.add('hidden');
+  var list=d.restaurants||[];
+  if(!list.length){document.getElementById('map-result').innerHTML='<div class="errbox">검색 결과가 없습니다.</div>';return;}
+  // Geocode each restaurant and add map pin (staggered to avoid rate limiting)
+  list.forEach(function(r,i){geocodeRestaurant(r,(i+1)*900);});
+  // Group by type
+  var groups={};
+  list.forEach(function(r){var t=r.type||'기타';if(!groups[t])groups[t]=[];groups[t].push(r);});
+  var groupHTML=Object.keys(groups).map(function(type){
+    var items=groups[type];
+    var cards=items.map(function(r){
+      var mq=encodeURIComponent((r.name||'')+(r.address?' '+r.address:''));
+      return '<div class="mcard">'+
+        '<div class="mcard-name">'+(r.name||'—')+'</div>'+
+        (r.address?'<div class="mcard-addr">📍 '+r.address+'</div>':'')+
+        (r.corkageFee?'<div style="margin-bottom:6px"><span class="mcard-fee">'+r.corkageFee+'</span></div>':'')+
+        (r.phone?'<div class="mcard-addr">📞 '+r.phone+'</div>':'')+
+        (r.note?'<div class="mcard-note">'+r.note+'</div>':'')+
+        '<a class="mcard-link" href="https://www.google.com/maps/search/'+mq+'" target="_blank">Google 지도에서 보기 →</a>'+
+      '</div>';
+    }).join('');
+    return '<div style="margin-bottom:4px">'+
+      '<div style="font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red);padding:10px 0 6px;border-bottom:var(--linethin);margin-bottom:8px">'+
+        type+' <span style="color:var(--g3)">('+items.length+')</span></div>'+cards+'</div>';
+  }).join('');
+  document.getElementById('map-result').innerHTML=
+    '<div style="font-family:var(--cond);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g3);margin-bottom:12px">'+
+      loc+' · 총 '+list.length+'개 레스토랑 <span style="font-weight:400;color:var(--g2)">(지도 핀 자동 표시 중...)</span></div>'+
+    groupHTML+
+    '<div style="font-size:11px;color:var(--g3);margin-top:10px;line-height:1.5">※ 방문 전 콜키지 여부를 직접 확인하세요 · '+new Date().toLocaleDateString('ko-KR')+'</div>';
+}
+// UTILS
+function toB64(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result.split(',')[1])};r.onerror=rej;r.readAsDataURL(file);});}
+function toast(msg){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(function(){el.classList.remove('show')},2600);}
+
+// INIT
+document.getElementById('n-date').value=new Date().toISOString().slice(0,10);
+renderAromaPrs('red');
+renderCellar();
+</script>
+
+<!-- SETTINGS PANEL -->
+<div class="sheet" id="settings-panel" style="max-height:50vh">
+  <div class="sheet-handle"></div>
+  <div class="sheet-hd">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-family:var(--cond);font-size:18px;font-weight:700;letter-spacing:1px">AI 설정</div>
+      <button onclick="closeSettings()" style="background:none;border:var(--linethin);border-radius:50%;width:30px;height:30px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--g3)">&#x2715;</button>
+    </div>
+  </div>
+  <div class="sheet-body">
+    <div style="font-size:12px;color:var(--g3);margin-bottom:14px;line-height:1.6">Gemini API 키를 입력하면 Google Gemini를 사용합니다. 비워두면 Claude AI(기본값)를 사용합니다.</div>
+    <div class="fg"><label class="fl">Gemini API Key (선택사항)</label><input class="fi" id="gemini-key-in" type="password" placeholder="AIza..."></div>
+    <div style="font-size:11px;color:var(--g3);margin-bottom:16px"><a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--red)">Google AI Studio</a>에서 무료 키 발급</div>
+    <button class="btn btn-red" onclick="saveSettings()">저장</button>
+  </div>
+</div>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
